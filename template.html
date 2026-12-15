@@ -29,6 +29,10 @@
   .empty{padding:40px 20px;text-align:center;color:#bbb;font-size:14px}
   .back{display:inline-flex;align-items:center;gap:6px;color:#1976d2;text-decoration:none;font-size:14px;margin-bottom:16px}
   .back:hover{opacity:0.8}
+  .sortbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:#999;flex-wrap:wrap}
+  .sortbar a{padding:4px 10px;border-radius:14px;text-decoration:none;color:#666;background:#eee}
+  .sortbar a:hover{background:#e0e0e0}
+  .sortbar a.active{background:#1976d2;color:#fff}
 
   .drawer-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.3);z-index:100;opacity:0;visibility:hidden;transition:opacity 0.25s,visibility 0.25s}
   .drawer-overlay.open{opacity:1;visibility:visible}
@@ -68,6 +72,11 @@
   {{if .Path}}
   <a class="back" href="../">← 返回上级目录</a>
   {{end}}
+  <div class="sortbar">
+    <span>排序（倒序）：</span>
+    <a href="?sort=mod"{{if eq .Sort "mod"}} class="active"{{end}}>按修改时间</a>
+    <a href="?sort=birth"{{if eq .Sort "birth"}} class="active"{{end}}>按创建时间</a>
+  </div>
   <div class="card">
     {{if .Files}}
       {{range .Files}}
@@ -76,7 +85,7 @@
           <span class="icon">📁</span>
           <a class="name dir-name" href="/{{$.Path}}{{if $.Path}}/{{end}}{{.Name}}">{{.Name}}/</a>
           <span class="size">—</span>
-          <span class="time">{{.ModTime}}</span>
+          <span class="time">{{.Time}}</span>
           <a class="dl-btn" href="/zip/{{$.Path}}{{if $.Path}}/{{end}}{{.Name}}" download>下载</a>
         </div>
         {{else}}
@@ -84,7 +93,7 @@
           <span class="icon">📄</span>
           <span class="name">{{.Name}}</span>
           <span class="size">{{.Size}}</span>
-          <span class="time">{{.ModTime}}</span>
+          <span class="time">{{.Time}}</span>
           <a class="dl-btn" href="/dl/{{$.Path}}{{if $.Path}}/{{end}}{{.Name}}" download>下载</a>
         </div>
         {{end}}
