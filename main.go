@@ -115,13 +115,17 @@ func (ms *MessageStore) getAll() []Message {
 type FileInfo struct {
 	Name    string
 	Size    string
-	ModTime string
+	Time    string
 	IsDir   bool
+	modTime time.Time
+	birth   time.Time
 }
 
 type PageData struct {
-	Path  string
-	Files []FileInfo
+	Path      string
+	Files     []FileInfo
+	Sort      string
+	TimeLabel string
 }
 
 func formatSize(size int64) string {
@@ -172,6 +176,12 @@ func dirHandler(root string) http.HandlerFunc {
 			return
 		}
 
+		// sort=birth 按创建时间倒序，否则按修改时间倒序
+		sortKey := r.URL.Query().Get("sort")
+		if sortKey != "birth" {
+			sortKey = "mod"
+		}
+
 		files := make([]FileInfo, 0, len(entries))
 		for _, e := range entries {
 			if e.Name() == ".messages.json" {
@@ -181,22 +191,41 @@ func dirHandler(root string) http.HandlerFunc {
 			if err != nil {
 				continue
 			}
+			t := info.ModTime()
+			b := birthTime(info)
+			if sortKey == "birth" {
+				t = b
+			}
 			files = append(files, FileInfo{
 				Name:    e.Name(),
 				Size:    formatSize(info.Size()),
-				ModTime: info.ModTime().Format("2006-01-02 15:04:05"),
+				Time:    t.Format("2006-01-02 15:04:05"),
 				IsDir:   e.IsDir(),
+				modTime: info.ModTime(),
+				birth:   b,
 			})
 		}
 
-		sort.Slice(files, func(i, j int) bool {
+		sort.SliceStable(files, func(i, j int) bool {
 			if files[i].IsDir != files[j].IsDir {
 				return files[i].IsDir
+			}
+			ti, tj := files[i].modTime, files[j].modTime
+			if sortKey == "birth" {
+				ti, tj = files[i].birth, files[j].birth
+			}
+			if !ti.Equal(tj) {
+				return ti.After(tj)
 			}
 			return strings.ToLower(files[i].Name) < strings.ToLower(files[j].Name)
 		})
 
-		tmpl.Execute(w, PageData{Path: rel, Files: files})
+		timeLabel := "修改时间"
+		if sortKey == "birth" {
+			timeLabel = "创建时间"
+		}
+
+		tmpl.Execute(w, PageData{Path: rel, Files: files, Sort: sortKey, TimeLabel: timeLabel})
 	}
 }
 
